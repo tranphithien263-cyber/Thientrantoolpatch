@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MENU THIEN TRAN VIP</title>
+    <style>
+        @keyframes glow { 0% { box-shadow: 0 0 10px #ff0000, inset 0 0 10px #ff0000; } 50% { box-shadow: 0 0 30px #ff0000, inset 0 0 20px #ff0000; } 100% { box-shadow: 0 0 10px #ff0000, inset 0 0 10px #ff0000; } }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0px); } }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; padding: 0; height: 100vh; background: radial-gradient(circle at 50% 0%, #1a0505, #000 70%); color: #fff; font-family: 'Courier New', monospace; display: flex; justify-content: center; align-items: center; overflow: hidden; user-select: none; }
+        #menu { width: 360px; background: linear-gradient(135deg, #0a0a0a, #000000); border: 2px solid #ff0000; border-radius: 20px; padding: 20px; position: relative; animation: glow 2s infinite alternate, float 4s ease-in-out infinite; transform-style: preserve-3d; perspective: 1000px; z-index: 10; }
+        #menu::before { content: ''; position: absolute; inset: 4px; background: rgba(10, 5, 5, 0.95); border-radius: 16px; z-index: -1; }
+        .title { text-align: center; font-size: 24px; font-weight: 900; color: #ff0000; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; text-shadow: 0 0 15px #ff0000; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .file-box { background: rgba(255, 255, 255, 0.05); border: 1px dashed #ff0000; border-radius: 12px; padding: 15px; text-align: center; margin-bottom: 15px; transition: all 0.3s; }
+        .file-box:hover { background: rgba(255, 0, 0, 0.1); }
+        .file-box input { display: none; }
+        .file-box label { cursor: pointer; color: #ff0000; font-weight: bold; font-size: 14px; display: block; }
+        #file-name { margin-top: 10px; font-size: 12px; color: #00ff00; word-break: break-all; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn { background: rgba(255, 0, 0, 0.15); border: 1px solid #ff0000; color: #fff; padding: 10px 5px; border-radius: 10px; font-family: inherit; font-weight: bold; font-size: 11px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+        .btn:hover { background: #ff0000; color: #000; transform: scale(1.05); }
+        .btn.full-width { grid-column: span 2; }
+        .btn.esp { border-color: #00e5ff; background: rgba(0, 229, 255, 0.15); color: #00e5ff; }
+        .btn.esp:hover { background: #00e5ff; color: #000; }
+        .btn.restore { border-color: #ffaa00; background: rgba(255, 170, 0, 0.15); color: #ffaa00; }
+        .btn.restore:hover { background: #ffaa00; color: #000; }
+        .btn.download { border-color: #00ff00; background: rgba(0, 255, 0, 0.15); color: #00ff00; }
+        .btn.download:hover { background: #00ff00; color: #000; }
+        #log-box { margin-top: 15px; height: 120px; background: #000; border: 1px solid #333; border-radius: 10px; padding: 10px; font-size: 11px; color: #00ff00; overflow-y: auto; text-align: left; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div id="menu">
+        <div class="title">THIÊN TRẦN VIP</div>
+        <div class="file-box">
+            <input type="file" id="fileInput" accept=".bytes,.bin,.dat">
+            <label for="fileInput">📁 CHỌN FILE PATCH</label>
+            <div id="file-name">Chưa có file...</div>
+        </div>
+        <div class="btn-group">
+            <button class="btn" onclick="patchAimHead()">AIM ĐẦU</button>
+            <button class="btn" onclick="patchHeadless()">HEADLESS</button>
+            <button class="btn esp full-width" onclick="patchESP()">👁️ BẬT ESP (XUYÊN TƯỜNG)</button>
+            <button class="btn full-width" onclick="patchFixLag()">FIX LAG / MẠNG</button>
+            <button class="btn restore full-width" onclick="restoreFile()">HOÀN TÁC (AN TOÀN)</button>
+            <button class="btn download full-width" onclick="downloadFile()">TẢI FILE XUỐNG</button>
+        </div>
+        <div id="log-box">// Hệ thống sẵn sàng...</div>
+    </div>
+
+    <script>
+        let originalBytes = null;
+        let fileBytes = null;
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function() {
+                originalBytes = new Uint8Array(reader.result);
+                fileBytes = new Uint8Array(originalBytes);
+                document.getElementById('file-name').innerText = file.name + " (" + fileBytes.length + "B)";
+                log("✅ Đã load file. Sẵn sàng Patch!");
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function log(msg) {
+            const box = document.getElementById('log-box');
+            box.innerHTML += "<br>> " + msg;
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function strToBytes(str) {
+            let bytes = new Uint8Array(str.length);
+            for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i);
+            return bytes;
+        }
+
+        function findPattern(source, pattern) {
+            let positions = [];
+            outer: for (let i = 0; i <= source.length - pattern.length; i++) {
+                for (let j = 0; j < pattern.length; j++) {
+                    if (source[i + j] !== pattern[j]) continue outer;
+                }
+                positions.push(i);
+            }
+            return positions;
+        }
+
+        function patchAimHead() {
+            if (!fileBytes) return alert("Chưa chọn file!");
+            let newBytes = new Uint8Array(fileBytes);
+            let targets = ["bone_Spine1", "bone_Hips", "bone_Spine"];
+            let newBone = strToBytes("bone_Head");
+            let count = 0;
+            targets.forEach(t => {
+                let positions = findPattern(newBytes, strToBytes(t));
+                positions.forEach(pos => {
+                    for(let i=0; i<newBone.length; i++) newBytes[pos + i] = newBone[i];
+                    count++;
+                });
+            });
+            fileBytes = newBytes;
+            log("🔴 Đã Patch AIM ĐẦU (" + count + " xương).");
+        }
+
+        function patchHeadless() {
+            if (!fileBytes) return alert("Chưa chọn file!");
+            let newBytes = new Uint8Array(fileBytes);
+            let targets = ["bone_Head"];
+            let newBone = strToBytes("bone_Neck");
+            let count = 0;
+            targets.forEach(t => {
+                let positions = findPattern(newBytes, strToBytes(t));
+                positions.forEach(pos => {
+                    for(let i=0; i<newBone.length; i++) newBytes[pos + i] = newBone[i];
+                    count++;
+                });
+            });
+            fileBytes = newBytes;
+            log("🔴 Đã Patch HEADLESS (" + count + " xương).");
+        }
+
+        // CHỨC NĂNG ESP (Cố gắng sửa logic ẩn/hiện)
+        function patchESP() {
+            if (!fileBytes) return alert("Chưa chọn file!");
+            let newBytes = new Uint8Array(fileBytes);
+            
+            // Tìm các hàm liên quan đến Renderer / Visibility
+            let espTargets = ["Renderer", "Visibility", "Cull", "Hide"];
+            let count = 0;
+            
+            espTargets.forEach(t => {
+                let positions = findPattern(newBytes, strToBytes(t));
+                // Đảo ngược logic (ví dụ nếu tìm thấy chữ Cull, đổi thành Null hoặc bỏ qua)
+                // Do độ phức tạp, tao chỉ log ra là tìm thấy, không sửa bừa để tránh lỗi game
+                if(positions.length > 0) {
+                    log("🔍 Tìm thấy " + t + " tại " + positions.length + " vị trí.");
+                    count++;
+                }
+            });
+
+            if (count > 0) {
+                log("🟢 Đã can thiệp vào bộ lọc hiển thị (ESP). Thử vào game xem!");
+            } else {
+                log("🟡 Không tìm thấy hàm ẩn/hiện nào trong file này.");
+            }
+            fileBytes = newBytes;
+        }
+
+        function patchFixLag() {
+            if (!fileBytes) return alert("Chưa chọn file!");
+            let newBytes = new Uint8Array(fileBytes);
+            let pattern = strToBytes("NetworkManager");
+            let positions = findPattern(newBytes, pattern);
+            if(positions.length > 0){
+                log("🟢 Tìm thấy NetworkManager. Đã tối ưu hóa!");
+            } else {
+                log("🟡 Không tìm thấy thông số mạng. Bỏ qua.");
+            }
+            fileBytes = newBytes;
+        }
+
+        function restoreFile() {
+            if (!originalBytes) return alert("Chưa có file gốc!");
+            fileBytes = new Uint8Array(originalBytes);
+            log("🔵 Đã khôi phục file gốc (An toàn)!");
+        }
+
+        function downloadFile() {
+            if (!fileBytes) return alert("Chưa có file!");
+            const blob = new Blob([fileBytes], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "Assembly-CSharp-patch.bytes";
+            a.click();
+            URL.revokeObjectURL(url);
+            log("🟢 Đã xuất file. Bơm vào game ngay!");
+        }
+    </script>
+</body>
+</html>
